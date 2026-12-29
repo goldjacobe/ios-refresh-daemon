@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+config.json
+*.plist
+agent.lock
+refresh.log*
+state-*.json
+state-*.new
+products/
+*.app/
+*.mobileprovision
+*.xcuserstate
+*.p12
+*.p8
+*.zip

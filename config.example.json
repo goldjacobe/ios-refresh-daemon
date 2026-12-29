@@ -1,0 +1,18 @@
+{
+  "developerDir": "<ABSOLUTE_XCODE_DEVELOPER_DIRECTORY>",
+  "jobs": [
+    {
+      "id": "<UNIQUE_LOWERCASE_NAME>",
+      "enabled": false,
+      "project": "<ABSOLUTE_PROJECT_PATH_ENDING_IN_XCODEPROJ>",
+      "scheme": "<SHARED_SCHEME>",
+      "team": "<TEAM_ID>",
+      "bundle": "<BUNDLE_ID>",
+      "udid": "<HARDWARE_UDID>",
+      "lockPath": [
+        "<CURRENT_LOCK_STATE_FIELD_UNDER_RESULT>"
+      ],
+      "unlockedValue": null
+    }
+  ]
+}
