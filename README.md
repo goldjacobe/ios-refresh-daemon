@@ -2,7 +2,10 @@
 
 A macOS user LaunchAgent that periodically checks whether an existing iOS development app needs a newer provisioning profile. One configuration can cover several Xcode projects, shared schemes and physical devices. Each job represents one app on one device. MIT licensed.
 
-**Neither free provisioning renewal nor background refresh is guaranteed.** This source distribution has not been executed or validated against a live Xcode installation. Review the code and test locally before enabling it. There is no installer or auto-start on extraction.
+**Experimental: neither renewal nor background refresh is guaranteed.** One supervised probe and preview on one Xcode setup reused the existing profile; no live refresh installation has been validated. Review and test locally before enabling.
+
+Eligible builds require an interactive "Allow Once" dialog on the logged-in Mac. It authorizes that attempt's current source build, potential signing changes and, for a live tick, a possible in-place update. Decline, timeout or unavailable dialog stops the attempt. This is not unattended renewal.
+
 
 ## 1. Verify offline first
 
@@ -105,7 +108,7 @@ xcrun devicectl device info lockState --device "$U" --json-output "$T/locked.jso
 plutil -p "$T/locked.json"
 ```
 
-Use only a verified current-lock indicator. For instance, if result.locked actually switches from false to true, use ["locked"] and false. Never substitute “unlocked since boot” or passcode configuration. If ambiguous, leave disabled. Verify info.outcome is success, result.apps contains bundleIdentifier in the apps query, and codesign -d --entitlements - produces a plist. Unknown schemas should be reviewed before deployment.
+Use only a verified current-lock indicator. For instance, if result.locked actually switches from false to true, use ["locked"] and false. Never substitute “unlocked since boot” or passcode configuration. If ambiguous, leave disabled. Verify info.outcome is success, result.apps contains bundleIdentifier in the apps query, and codesign -d --entitlements - --xml produces a plist. Unknown schemas should be reviewed before deployment.
 
 ### Baseline and acceptance
 

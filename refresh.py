@@ -145,7 +145,7 @@ def inspect(c, app):
          and info["CFBundleSupportedPlatforms"] == ["iPhoneOS"], "wrong product")
     run("verify signature", ["/usr/bin/codesign", "--verify", "--strict", "--deep", str(app)])
     ent = plistlib.loads(run("read entitlements", ["/usr/bin/codesign", "-d",
-                          "--entitlements", "-", str(app)]))
+                          "--entitlements", "-", "--xml", str(app)]))
     profile = plistlib.loads(run("decode profile", ["/usr/bin/security", "cms", "-D",
                              "-i", str(app / "embedded.mobileprovision")]))
     for e in (ent, profile["Entitlements"]):
@@ -158,6 +158,29 @@ def inspect(c, app):
     exp = profile["ExpirationDate"].replace(tzinfo=dt.timezone.utc).timestamp()
     log.info("embedded profile expires %s", stamp(exp))
     return exp
+
+
+def approve(c):
+    script = """on run argv
+set msg to "Job: " & item 1 of argv & return
+set msg to msg & "Project: " & item 2 of argv & return
+set msg to msg & "Scheme: " & item 3 of argv & return
+set msg to msg & "Bundle: " & item 4 of argv & return
+set msg to msg & "Device: " & item 5 of argv & return & return
+set msg to msg & "Xcode may create or change certificates, App IDs, "
+set msg to msg & "or profiles. Current source will be built. "
+set msg to msg & "A newer profile may update the app in place. "
+set msg to msg & "App data may be affected. Allow this one attempt?"
+set answer to display dialog msg with title "iOS Refresh" ¬
+    buttons {"Not now", "Allow Once"} default button "Not now" ¬
+    cancel button "Not now" giving up after 120
+if gave up of answer then return "declined"
+if button returned of answer is "Allow Once" then return "approved"
+return "declined"
+end run"""
+    result = run("request approval", ["/usr/bin/osascript", "-e", script,
+                 c["id"], c["project"], c["scheme"], c["bundle"], c["udid"]], 135)
+    need(result.strip() == b"approved", "approval not granted")
 
 
 def build(c):
@@ -222,6 +245,7 @@ def process(c, mode, product=None):
     if live:
         s["retry"] = time.time() + (HOUR if exp-time.time() <= 12*HOUR else 3*HOUR)
         save(path, s)
+    approve(c)
     app = build(c)
     new = inspect(c, app)
     need(new > exp and new > time.time() + WINDOW, "no useful extension; skipping install")

@@ -46,6 +46,7 @@ class Offline(unittest.TestCase):
                         team="Z"*10, lockPath=["locked"], unlockedValue=False)
         self.doc = dict(developerDir=str(root), jobs=[self.job])
         self.exp = self.now + r.HOUR
+        self.approved = True
         self.locked = False
         self.present = True
         self.sign_error = False
@@ -75,6 +76,8 @@ class Offline(unittest.TestCase):
         return json.loads((r.ROOT / ("state-" + name + ".json")).read_bytes())
 
     def reply(self, stage, args, seconds=45):
+        if stage == "request approval":
+            return b"approved" if self.approved else b"declined"
         c = self.job
         def arg(k):
             return args[args.index(k)+1]
@@ -113,6 +116,7 @@ class Offline(unittest.TestCase):
         e = {"application-identifier": c["team"] + "." + c["bundle"],
              "com.apple.developer.team-identifier": c["team"], "get-task-allow": True}
         if stage == "read entitlements":
+            self.assertIn("--xml", args)
             if self.wrong == "bundle":
                 e["application-identifier"] += ".other"
             return plistlib.dumps(e)
@@ -122,6 +126,15 @@ class Offline(unittest.TestCase):
                 Entitlements=e, ProvisionedDevices=[] if self.wrong == "device" else
                 [j["udid"] for j in self.doc["jobs"]]))
         raise AssertionError(stage)
+
+    def test_decline_prevents_build_and_install(self):
+        self.approved = False
+        self.assertEqual(self.cmd("tick"), 1)
+        self.assertFalse(self.installs)
+        stages = [call.args[0] for call in self.tool.call_args_list]
+        self.assertIn("request approval", stages)
+        self.assertNotIn("check signing settings", stages)
+        self.assertNotIn("Xcode build and automatic signing", stages)
 
     def test_success_skips_next_tick(self):
         self.assertEqual(self.cmd("tick"), 0)
